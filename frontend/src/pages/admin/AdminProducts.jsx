@@ -17,6 +17,8 @@ export default function AdminProducts() {
   const [delId, setDelId]       = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [err, setErr]           = useState(null);
+  const [purge, setPurge]       = useState(false);
+  const [notice, setNotice]     = useState(null);
   const limit = 20;
 
   const load = useCallback(async () => {
@@ -38,8 +40,20 @@ export default function AdminProducts() {
     try {
       await adminFetch(`/admin/products/${delId}`, { method: 'DELETE' });
       setDelId(null);
-      load();
+      setNotice(null);
+      // stepping back a page when the last item of a page was removed
+      if (products.length === 1 && page > 1) setPage(p => p - 1); else load();
     } catch (e) { setErr(e.message); }
+    finally { setDeleting(false); }
+  };
+
+  const doPurgeDemo = async () => {
+    setDeleting(true); setErr(null);
+    try {
+      const r = await adminFetch('/admin/products/demo', { method: 'DELETE' });
+      setPurge(false); setNotice(`${r.deleted} demo product${r.deleted === 1 ? '' : 's'} deleted.`);
+      setPage(1); load();
+    } catch (e) { setErr(e.message); setPurge(false); }
     finally { setDeleting(false); }
   };
 
@@ -50,10 +64,14 @@ export default function AdminProducts() {
           <h1 className="admin-page-title">Products</h1>
           <p className="admin-page-subtitle">{total} products</p>
         </div>
-        <button className="admin-btn admin-btn-primary" onClick={() => navigate('/yoro-dashboard/products/new')}>
-          + Add Product
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="admin-btn admin-btn-secondary" onClick={() => setPurge(true)}>Delete demo products</button>
+          <button className="admin-btn admin-btn-primary" onClick={() => navigate('/yoro-dashboard/products/new')}>
+            + Add Product
+          </button>
+        </div>
       </div>
+      {notice && <div style={{ color: '#2e7d32', marginBottom: 12 }}>{notice}</div>}
 
       <div className="admin-filters">
         <SearchInput value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search products…" />
@@ -107,12 +125,23 @@ export default function AdminProducts() {
       {delId && (
         <ConfirmModal
           title="Delete product?"
-          message="This will deactivate the product. It won't appear in the store anymore."
+          message="This permanently deletes the product, its images and its options. Past orders keep their details."
           confirmLabel="Delete"
           danger
           loading={deleting}
           onConfirm={doDelete}
           onCancel={() => setDelId(null)}
+        />
+      )}
+      {purge && (
+        <ConfirmModal
+          title="Delete all demo products?"
+          message="This permanently removes every sample product that came with the site. Products you added yourself are not touched."
+          confirmLabel="Delete demo products"
+          danger
+          loading={deleting}
+          onConfirm={doPurgeDemo}
+          onCancel={() => setPurge(false)}
         />
       )}
     </div>

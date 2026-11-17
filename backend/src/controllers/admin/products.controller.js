@@ -92,7 +92,7 @@ function mapOpt(opt, idx, productId) {
   return {
     ...(productId !== undefined ? { productId } : {}),
     label:      opt.label || '',
-    priceDelta: parseFloat(opt.priceDelta ?? opt.priceModifier ?? 0) || 0,
+    priceDelta: parseFloat(opt.priceModifier ?? opt.priceDelta ?? 0) || 0,
     stock:      parseInt(opt.stock) || 0,
     sortOrder:  parseInt(opt.sortOrder ?? idx) || 0,
   };
@@ -220,7 +220,16 @@ async function updateProduct(req, res) {
 
   const opts = parseOpts(req.body.options);
   const raw  = coerce({ ...existing, ...req.body });
-  if (req.body.name && !req.body.slug) raw.slug = slugify(req.body.name);
+  const wantedSlug = req.body.slug || (req.body.name ? slugify(req.body.name) : null);
+  if (wantedSlug && wantedSlug !== existing.slug) {
+    let slug = wantedSlug;
+    for (let n = 2; ; n++) {
+      const hit = await prisma.product.findUnique({ where: { slug } });
+      if (!hit || hit.id === id) break;
+      slug = `${wantedSlug}-${n}`;
+    }
+    raw.slug = slug;
+  }
   const images = parseImages(req.body.images);
   if (images !== undefined) raw.imageUrl = images[0] || '';
 
@@ -251,8 +260,17 @@ async function removeProduct(req, res) {
   const existing = await prisma.product.findUnique({ where: { id } });
   if (!existing) return error(res, 'Product not found.', 404);
 
-  await prisma.product.update({ where: { id }, data: { isActive: false } });
-  return success(res, { message: 'Product deactivated.' });
+  // Past orders keep their own copy of name/price/image (OrderItem snapshot), so order
+  // history stays intact; options, images, reviews and wishlist entries go with the product.
+  await prisma.product.delete({ where: { id } });
+  return success(res, { message: 'Product deleted.' });
+}
+
+// Deletes the sample products loaded by the seed script (they carry a frontendId;
+// products created from the admin panel never do).
+async function purgeDemo(req, res) {
+  const r = await prisma.product.deleteMany({ where: { frontendId: { not: null } } });
+  return success(res, { deleted: r.count });
 }
 
 async function patchStock(req, res) {
@@ -268,4 +286,4 @@ async function patchStock(req, res) {
   return success(res, formatProduct(product));
 }
 
-module.exports = { uploadImages, listProducts, getProductById, createProduct, updateProduct, removeProduct, patchStock };
+module.exports = { uploadImages, listProducts, getProductById, createProduct, updateProduct, removeProduct, purgeDemo, patchStock };

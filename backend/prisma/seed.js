@@ -301,8 +301,10 @@ async function main() {
   for (const b of await prisma.brand.findMany())    brandMap[b.slug] = b.id;
 
   // 4. Products
+  // Sample products are only loaded when SEED_DEMO_PRODUCTS=true — real shops add their own.
   let productCount = 0;
-  for (const p of PRODUCTS_RAW) {
+  const demoProducts = process.env.SEED_DEMO_PRODUCTS === 'true' ? PRODUCTS_RAW : [];
+  for (const p of demoProducts) {
     const { price, priceType } = parsePrice(p.price);
     const slug = uniqueSlug(p.name, p.fid);
     const data = {
@@ -326,7 +328,7 @@ async function main() {
     });
     productCount++;
   }
-  console.log(`✓ Products seeded (${productCount})`);
+  console.log(productCount ? `✓ Demo products seeded (${productCount})` : '✓ No demo products seeded');
 
   // 5. System status
   for (const s of SYSTEM_STATUSES) {

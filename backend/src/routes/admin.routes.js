@@ -14,8 +14,7 @@ const reviewsCtrl      = require('../controllers/admin/reviews.controller');
 const contentCtrl      = require('../controllers/admin/content.controller');
 const analyticsCtrl    = require('../controllers/admin/analytics.controller');
 const settingsCtrl     = require('../controllers/admin/settings.controller');
-const categoriesCtrl   = require('../controllers/categories.controller');
-const brandsCtrl       = require('../controllers/brands.controller');
+const catalogCtrl      = require('../controllers/admin/catalog.controller');
 const utxoCtrl        = require('../controllers/admin/utxo.controller');
 const superadminCtrl   = require('../controllers/admin/superadmin.controller');
 
@@ -47,6 +46,7 @@ router.get('/products',              wrap(productsCtrl.listProducts));
 router.post('/products',             uploadProductImage, wrap(productsCtrl.createProduct));
 router.get('/products/:id',          wrap(productsCtrl.getProductById));
 router.put('/products/:id',          wrap(productsCtrl.updateProduct));
+router.delete('/products/demo',      wrap(productsCtrl.purgeDemo));
 router.delete('/products/:id',       wrap(productsCtrl.removeProduct));
 router.patch('/products/:id/stock',  wrap(productsCtrl.patchStock));
 
@@ -122,8 +122,14 @@ router.post('/superadmin/utxo/sweep/:currency',     requireSuperAdmin, wrap(supe
 router.get('/analytics', wrap(analyticsCtrl.getAnalytics));
 
 // ─── Catalog lookups (for product form dropdowns) ─────────────────────────────
-router.get('/categories', wrap(categoriesCtrl.list));
-router.get('/brands',     wrap(brandsCtrl.list));
+router.get('/categories',        wrap(catalogCtrl.listCategories));
+router.post('/categories',       wrap(catalogCtrl.createCategory));
+router.put('/categories/:id',    wrap(catalogCtrl.updateCategory));
+router.delete('/categories/:id', wrap(catalogCtrl.deleteCategory));
+router.get('/brands',            wrap(catalogCtrl.listBrands));
+router.post('/brands',           wrap(catalogCtrl.createBrand));
+router.put('/brands/:id',        wrap(catalogCtrl.updateBrand));
+router.delete('/brands/:id',     wrap(catalogCtrl.deleteBrand));
 
 // ─── Settings ────────────────────────────────────────────────────────────────
 router.get('/settings',                    wrap(settingsCtrl.getAllSettings));

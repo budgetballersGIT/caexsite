@@ -96,7 +96,7 @@ export default function AdminCategories() {
         </div>
       )}
 
-      {delId && <ConfirmModal title="Delete category?" message="This cannot be undone." confirmLabel="Delete" danger loading={deleting} onConfirm={doDelete} onCancel={() => setDelId(null)} />}
+      {delId && <ConfirmModal title="Delete category?" message="This cannot be undone. Products using it are kept, just without it." confirmLabel="Delete" danger loading={deleting} onConfirm={doDelete} onCancel={() => setDelId(null)} />}
     </div>
   );
 }

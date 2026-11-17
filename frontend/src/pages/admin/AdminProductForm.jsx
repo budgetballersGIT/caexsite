@@ -35,7 +35,8 @@ export default function AdminProductForm() {
           isFeatured: p.isFeatured ?? false, categoryId: p.categoryId || '',
           brandId: p.brandId || '', imageUrl: p.imageUrl || '',
         });
-        setOptions(p.options || []);
+        // the form edits `priceModifier`; the API stores it as `priceDelta`
+        setOptions((p.options || []).map(o => ({ ...o, priceModifier: o.priceModifier ?? o.priceDelta ?? 0 })));
         setImages(p.images && p.images.length ? p.images : (p.imageUrl ? [p.imageUrl] : []));
       }
       setLoading(false);
@@ -43,6 +44,39 @@ export default function AdminProductForm() {
   }, [id, isEdit]);
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
+
+  // "+ New" next to Category / Brand: create it on the spot and select it.
+  const [quick, setQuick]         = useState(null);   // null | 'category' | 'brand'
+  const [quickName, setQuickName] = useState('');
+  const [quickBusy, setQuickBusy] = useState(false);
+  const openQuick = kind => { setQuick(kind); setQuickName(''); setErr(null); };
+  const saveQuick = async () => {
+    const name = quickName.trim();
+    if (!name) return;
+    setQuickBusy(true); setErr(null);
+    try {
+      if (quick === 'category') {
+        const c = await adminFetch('/admin/categories', { method: 'POST', body: { name } });
+        setCategories(list => [...list, c]);
+        set('categoryId', c.id);
+      } else {
+        const b = await adminFetch('/admin/brands', { method: 'POST', body: { name } });
+        setBrands(list => [...list, b]);
+        set('brandId', b.id);
+      }
+      setQuick(null); setQuickName('');
+    } catch (e2) { setErr(e2.message); }
+    finally { setQuickBusy(false); }
+  };
+  const quickBox = kind => quick === kind && (
+    <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+      <input className="admin-input" autoFocus value={quickName} placeholder={`New ${kind} name`}
+        onChange={e => setQuickName(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveQuick(); } if (e.key === 'Escape') setQuick(null); }} />
+      <button type="button" className="admin-btn admin-btn-primary admin-btn-sm" disabled={quickBusy || !quickName.trim()} onClick={saveQuick}>{quickBusy ? '…' : 'Add'}</button>
+      <button type="button" className="admin-btn admin-btn-secondary admin-btn-sm" onClick={() => setQuick(null)}>✕</button>
+    </div>
+  );
 
   const MAX_IMAGES = 8;
 
@@ -135,20 +169,28 @@ export default function AdminProductForm() {
                 <input className="admin-input" value={form.sku} onChange={e => set('sku', e.target.value)} />
               </div>
               <div className="admin-form-group">
-                <label className="admin-label">Category</label>
+                <label className="admin-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Category</span>
+                  <button type="button" onClick={() => openQuick('category')} style={{ background: 'none', border: 'none', color: '#2e7d32', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>+ New</button>
+                </label>
                 <select className="admin-select" value={form.categoryId} onChange={e => set('categoryId', e.target.value)}>
                   <option value="">None</option>
                   {categories.map(c => <option key={c.id} value={c.id}>{c.label || c.name}</option>)}
                 </select>
+                {quickBox('category')}
               </div>
             </div>
             <div className="admin-form-row">
               <div className="admin-form-group">
-                <label className="admin-label">Brand</label>
+                <label className="admin-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Brand</span>
+                  <button type="button" onClick={() => openQuick('brand')} style={{ background: 'none', border: 'none', color: '#2e7d32', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>+ New</button>
+                </label>
                 <select className="admin-select" value={form.brandId} onChange={e => set('brandId', e.target.value)}>
                   <option value="">None</option>
                   {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
+                {quickBox('brand')}
               </div>
               <div className="admin-form-group" style={{ justifyContent: 'flex-end' }}>
                 <label className="admin-form-check">
