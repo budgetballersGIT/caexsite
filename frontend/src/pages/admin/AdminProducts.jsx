@@ -4,6 +4,7 @@ import { adminFetch } from './utils/api';
 import SearchInput from '../../components/admin/SearchInput';
 import Pagination from '../../components/admin/Pagination';
 import ConfirmModal from '../../components/admin/ConfirmModal';
+import ImportProductsModal from './ImportProductsModal';
 
 const fmt = n => `$${Number(n).toFixed(2)}`;
 
@@ -18,6 +19,7 @@ export default function AdminProducts() {
   const [deleting, setDeleting] = useState(false);
   const [err, setErr]           = useState(null);
   const [purge, setPurge]       = useState(false);
+  const [importing, setImporting] = useState(false);
   const [notice, setNotice]     = useState(null);
   const limit = 20;
 
@@ -65,6 +67,7 @@ export default function AdminProducts() {
           <p className="admin-page-subtitle">{total} products</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
+          <button className="admin-btn admin-btn-secondary" onClick={() => setImporting(true)}>Import from link</button>
           <button className="admin-btn admin-btn-secondary" onClick={() => setPurge(true)}>Delete demo products</button>
           <button className="admin-btn admin-btn-primary" onClick={() => navigate('/yoro-dashboard/products/new')}>
             + Add Product
@@ -133,6 +136,7 @@ export default function AdminProducts() {
           onCancel={() => setDelId(null)}
         />
       )}
+      {importing && <ImportProductsModal onClose={() => setImporting(false)} onDone={() => { setPage(1); load(); }} />}
       {purge && (
         <ConfirmModal
           title="Delete all demo products?"

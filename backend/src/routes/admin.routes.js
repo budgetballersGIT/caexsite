@@ -15,6 +15,7 @@ const contentCtrl      = require('../controllers/admin/content.controller');
 const analyticsCtrl    = require('../controllers/admin/analytics.controller');
 const settingsCtrl     = require('../controllers/admin/settings.controller');
 const catalogCtrl      = require('../controllers/admin/catalog.controller');
+const importCtrl       = require('../controllers/admin/import.controller');
 const utxoCtrl        = require('../controllers/admin/utxo.controller');
 const superadminCtrl   = require('../controllers/admin/superadmin.controller');
 
@@ -49,6 +50,10 @@ router.put('/products/:id',          wrap(productsCtrl.updateProduct));
 router.delete('/products/demo',      wrap(productsCtrl.purgeDemo));
 router.delete('/products/:id',       wrap(productsCtrl.removeProduct));
 router.patch('/products/:id/stock',  wrap(productsCtrl.patchStock));
+
+// ─── Import products from a partner site by URL ──────────────────────────────
+router.post('/import/preview', wrap(importCtrl.preview));
+router.post('/import/run',     wrap(importCtrl.run));
 
 // ─── Deposits ────────────────────────────────────────────────────────────────
 router.get('/deposits',                wrap(depositsCtrl.listDeposits));
